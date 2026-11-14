@@ -1,5 +1,7 @@
 /**
  * Cloudflare Pages Function: POST /api/convert
+ * Pengembang Website: ByFthnXcode
+ * Credit Scrape Asli: Daps / xyrcodex
  */
 
 import {

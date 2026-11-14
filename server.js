@@ -1,3 +1,9 @@
+/**
+ * YT Downloader - Express Server
+ * Pengembang Website: ByFthnXcode
+ * Credit Scrape Asli: Daps / xyrcodex
+ */
+
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

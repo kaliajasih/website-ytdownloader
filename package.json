@@ -1,8 +1,9 @@
 {
   "name": "ytdownloader",
   "version": "1.0.0",
-  "description": "",
-  "main": "ytdownloaderscrape.js",
+  "description": "YouTube Media Downloader - Mendukung Cloudflare Pages dan Node.js Express",
+  "author": "ByFthnXcode",
+  "main": "server.js",
   "type": "module",
   "scripts": {
     "start": "node server.js",

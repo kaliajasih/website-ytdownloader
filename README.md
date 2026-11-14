@@ -6,7 +6,8 @@ Mendukung deployment ganda:
 1. **Cloudflare Pages** (Serverless Edge dengan Pages Functions)
 2. **Node.js Server** (Express lokal atau VPS)
 
-Credit Mesin Scraper: **Daps / xyrcodex** (berdasarkan file `ytdownloaderscrape.js`).
+- **Pengembang Website:** ByFthnXcode
+- **Credit Mesin Scraper:** Daps / xyrcodex (berdasarkan file `ytdownloaderscrape.js`)
 
 ---
 
@@ -135,3 +136,11 @@ Proyek ini telah melalui pengujian keamanan sistematis dengan hasil **8/8 checks
 - **Sanitasi Nama Berkas:** Pembersihan karakter berbahaya pada header `Content-Disposition`.
 - **Mitigasi DoS:** Batas muatan JSON 64 KB dan pembatasan frekuensi (rate limiting).
 - **Header Keamanan:** Content-Security-Policy (CSP), `X-Content-Type-Options: nosniff`, dan `X-Frame-Options: DENY`.
+
+---
+
+## Penghargaan dan Kredit
+
+- **Pembuat Scraper Asli:** Daps / xyrcodex (berdasarkan file `ytdownloaderscrape.js`).
+- **Pengembang Website dan Cloudflare Pages:** ByFthnXcode
+
