@@ -1,16 +1,35 @@
 /**
- * Cloudflare Pages Function: POST /api/convert
+ * MediaDownloader - Cloudflare Pages Function: POST /api/convert
+ * Mendukung YouTube, TikTok, Instagram, dan Scribd PDF.
+ *
  * Pengembang Website: ByFthnXcode
- * Credit Scrape Asli: Daps / xyrcodex
+ * Credit Scrape YouTube: Daps / xyrcodex
+ * Credit Scrape TikTok & Instagram: hostinger-bot/btch-downloader, TobyG74/tiktok-api-dl
+ * Credit Scrape Scribd: ltdthanhdat/scribd-downloader, handikatriarlan/scribd-viewer
  */
 
 import {
+  detectPlatform,
   extractVideoId,
   normalizeFormat,
+  sanitizeTitle,
   scrapeY2mate,
   scrapeTubeapi,
   resolveDownloadUrlWeb,
+  scrapeTikTok,
+  scrapeInstagram,
+  scrapeScribd,
 } from "../../lib/scraper-core.js";
+
+function jsonResp(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+    },
+  });
+}
 
 export async function onRequestPost(context) {
   const { request } = context;
@@ -20,48 +39,90 @@ export async function onRequestPost(context) {
     try {
       body = await request.json();
     } catch {
-      return new Response(JSON.stringify({ error: "Format muatan JSON tidak valid." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
+      return jsonResp({ error: "Format muatan JSON tidak valid." }, 400);
     }
 
-    const { url, format: requestedFormat = "mp3", provider: requestedProvider = "auto" } = body || {};
+    const {
+      url,
+      platform: requestedPlatform = "auto",
+      format: requestedFormat = "mp3",
+      provider: requestedProvider = "auto",
+    } = body || {};
 
     if (!url || typeof url !== "string") {
-      return new Response(JSON.stringify({ error: "URL YouTube atau Video ID wajib diisi." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
+      return jsonResp({ error: "URL media wajib diisi." }, 400);
     }
 
     const trimmedUrl = url.trim();
     if (trimmedUrl.length > 500) {
-      return new Response(JSON.stringify({ error: "Input URL terlalu panjang." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
+      return jsonResp({ error: "Input URL terlalu panjang." }, 400);
     }
 
+    const validPlatforms = ["auto", "youtube", "tiktok", "instagram", "scribd"];
+    let platform = validPlatforms.includes(requestedPlatform) ? requestedPlatform : "auto";
+    if (platform === "auto") {
+      platform = detectPlatform(trimmedUrl);
+    }
+
+    if (!platform) {
+      return jsonResp(
+        {
+          error:
+            "URL tidak dikenali. Masukkan tautan resmi YouTube, TikTok, Instagram, atau Scribd.",
+        },
+        400
+      );
+    }
+
+    // 1. Jalur TikTok
+    if (platform === "tiktok") {
+      const fmt = requestedFormat === "mp3" ? "mp3" : "mp4";
+      try {
+        const result = await scrapeTikTok(trimmedUrl, fmt);
+        return jsonResp(result, 200);
+      } catch (err) {
+        const isValidation = String(err.message || "").includes("tidak valid");
+        return jsonResp({ error: err.message || "Gagal memproses tautan TikTok." }, isValidation ? 400 : 502);
+      }
+    }
+
+    // 2. Jalur Instagram
+    if (platform === "instagram") {
+      try {
+        const result = await scrapeInstagram(trimmedUrl);
+        return jsonResp(result, 200);
+      } catch (err) {
+        const isValidation = String(err.message || "").includes("tidak valid");
+        return jsonResp({ error: err.message || "Gagal memproses tautan Instagram." }, isValidation ? 400 : 502);
+      }
+    }
+
+    // 3. Jalur Scribd (PDF)
+    if (platform === "scribd") {
+      try {
+        const result = await scrapeScribd(trimmedUrl);
+        return jsonResp(result, 200);
+      } catch (err) {
+        const isValidation = String(err.message || "").includes("tidak valid");
+        return jsonResp({ error: err.message || "Gagal memproses dokumen Scribd." }, isValidation ? 400 : 502);
+      }
+    }
+
+    // 4. Jalur YouTube
     const videoId = extractVideoId(trimmedUrl);
     if (!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
-      return new Response(
-        JSON.stringify({
-          error: "URL YouTube tidak valid. Masukkan tautan video atau 11 karakter ID video yang benar.",
-        }),
+      return jsonResp(
         {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        }
+          error:
+            "URL YouTube tidak valid. Masukkan tautan video atau 11 karakter ID video yang benar.",
+        },
+        400
       );
     }
 
     const format = normalizeFormat(requestedFormat);
     if (!format || (format !== "mp3" && format !== "mp4")) {
-      return new Response(JSON.stringify({ error: "Format tidak didukung. Pilih mp3 atau mp4." }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
+      return jsonResp({ error: "Format YouTube tidak didukung. Pilih mp3 atau mp4." }, 400);
     }
 
     const validProviders = ["auto", "y2mate", "tubeapi"];
@@ -77,11 +138,10 @@ export async function onRequestPost(context) {
       providerResult = await scrapeTubeapi(videoId, format);
       attemptedProviders.push(providerResult.provider);
     } else {
-      // Jalur otomatis: coba Y2Mate dulu, fallback ke TubeAPI jika gagal
       try {
         providerResult = await scrapeY2mate(videoId, format);
         attemptedProviders.push(providerResult.provider);
-      } catch (err) {
+      } catch {
         providerResult = await scrapeTubeapi(videoId, format);
         attemptedProviders.push(providerResult.provider);
       }
@@ -89,16 +149,9 @@ export async function onRequestPost(context) {
 
     const rawDownloadUrl = providerResult.downloadUrl || providerResult.downloadURL;
     if (!rawDownloadUrl) {
-      return new Response(
-        JSON.stringify({ error: "Gagal mendapatkan tautan unduh dari penyedia layanan." }),
-        {
-          status: 502,
-          headers: { "Content-Type": "application/json" },
-        }
-      );
+      return jsonResp({ error: "Gagal mendapatkan tautan unduh dari penyedia layanan." }, 502);
     }
 
-    // Resolusi tautan ke URL akar (root direct URL)
     let resolved = null;
     try {
       resolved = await resolveDownloadUrlWeb(rawDownloadUrl, {
@@ -118,46 +171,36 @@ export async function onRequestPost(context) {
       };
     }
 
-    const sanitizedTitle = (providerResult.title || `YouTube Video (${videoId})`)
-      .replace(/[^\w\s\d.,!?-]/gi, " ")
-      .trim();
+    const title = sanitizeTitle(providerResult.title, `YouTube Video (${videoId})`);
 
-    return new Response(
-      JSON.stringify({
-        success: true,
-        videoId,
-        title: sanitizedTitle,
-        thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-        duration: providerResult.duration || 0,
-        format,
-        provider: providerResult.provider,
-        attemptedProviders,
-        directUrl: resolved?.rootUrl || rawDownloadUrl,
-        resolved: {
-          fileSize: resolved?.fileSize || 0,
-          fileSizeHuman: resolved?.fileSizeHuman || "Tidak diketahui",
-          mimeType: resolved?.mimeType || (format === "mp3" ? "audio/mpeg" : "video/mp4"),
-          filename: resolved?.filename || `${sanitizedTitle}.${format}`,
-          verified: Boolean(resolved?.verified),
-        },
-      }),
+    return jsonResp({
+      success: true,
+      platform: "youtube",
+      id: videoId,
+      videoId,
+      title,
+      author: "YouTube",
+      thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      duration: providerResult.duration || 0,
+      format,
+      provider: providerResult.provider,
+      attemptedProviders,
+      directUrl: resolved?.rootUrl || rawDownloadUrl,
+      extraItems: [],
+      resolved: {
+        fileSize: resolved?.fileSize || 0,
+        fileSizeHuman: resolved?.fileSizeHuman || "Tidak diketahui",
+        mimeType: resolved?.mimeType || (format === "mp3" ? "audio/mpeg" : "video/mp4"),
+        filename: resolved?.filename || `${title}.${format}`,
+        verified: Boolean(resolved?.verified),
+      },
+    });
+  } catch {
+    return jsonResp(
       {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json",
-          "Cache-Control": "no-store",
-        },
-      }
-    );
-  } catch (error) {
-    return new Response(
-      JSON.stringify({
-        error: "Terjadi kendala saat memproses video. Silakan periksa URL dan coba beberapa saat lagi.",
-      }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      }
+        error: "Terjadi kendala saat memproses permintaan. Silakan periksa URL dan coba kembali.",
+      },
+      500
     );
   }
 }

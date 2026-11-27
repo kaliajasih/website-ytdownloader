@@ -1,41 +1,10 @@
 /**
- * Cloudflare Pages Function: GET /api/download-proxy
+ * MediaDownloader - Cloudflare Pages Function: GET /api/download-proxy
  * Streaming proxy aman untuk mengalirkan unduhan langsung dari CDN asal.
+ * Pengembang Website: ByFthnXcode
  */
 
-const ALLOWED_DOWNLOAD_DOMAINS = [
-  /^vps-[a-f0-9]+\.[a-z0-9-]+\.shop$/,
-  /^[a-zA-Z0-9-]+\.mnmn[a-z0-9.-]+\.shop$/,
-  /^[a-zA-Z0-9.-]+\.etacloud\.org$/,
-  /^[a-zA-Z0-9.-]+\.workers\.dev$/,
-];
-
-function isSafeDownloadUrl(rawUrl) {
-  try {
-    const parsed = new URL(rawUrl);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-      return false;
-    }
-    const hostname = parsed.hostname.toLowerCase();
-
-    // Blokir IP privat, metadata cloud, dan localhost
-    if (
-      hostname === "localhost" ||
-      hostname === "127.0.0.1" ||
-      hostname === "::1" ||
-      hostname === "169.254.169.254" ||
-      hostname.startsWith("10.") ||
-      hostname.startsWith("192.168.") ||
-      /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)
-    ) {
-      return false;
-    }
-
-    return ALLOWED_DOWNLOAD_DOMAINS.some((pattern) => pattern.test(hostname));
-  } catch {
-    return false;
-  }
-}
+import { isSafeDownloadUrl } from "../../lib/scraper-core.js";
 
 export async function onRequestGet(context) {
   const { request } = context;
@@ -51,27 +20,31 @@ export async function onRequestGet(context) {
     return new Response("Akses ke domain unduhan tersebut tidak diizinkan.", { status: 403 });
   }
 
-  // Sanitasi nama berkas
   let safeFilename = String(rawFilename)
     .replace(/[^a-zA-Z0-9._-]/g, "_")
     .slice(0, 150);
 
-  if (!/\.(mp3|mp4|m4a|webm)$/i.test(safeFilename)) {
+  if (!/\.(mp3|mp4|m4a|webm|jpg|jpeg|png|webp|pdf)$/i.test(safeFilename)) {
     safeFilename += ".bin";
+  }
+
+  const parsedHost = new URL(targetUrl).hostname.toLowerCase();
+  const extraHeaders = {
+    "User-Agent":
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+  };
+  if (parsedHost.endsWith("docdownloader.com")) {
+    extraHeaders.Referer = "https://docdownloader.com/";
   }
 
   try {
     let currentUrl = targetUrl;
     let upstreamRes = null;
 
-    // Ikuti redirect dengan pemeriksaan keamanan setiap lompatan
     for (let hop = 0; hop < 3; hop++) {
       upstreamRes = await fetch(currentUrl, {
         redirect: "manual",
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-        },
+        headers: extraHeaders,
       });
 
       if (upstreamRes.status >= 300 && upstreamRes.status < 400 && upstreamRes.headers.get("location")) {
@@ -104,7 +77,7 @@ export async function onRequestGet(context) {
       status: 200,
       headers: respHeaders,
     });
-  } catch (err) {
+  } catch {
     return new Response("Terjadi kegagalan saat mengalirkan berkas.", { status: 502 });
   }
 }

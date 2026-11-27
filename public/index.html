@@ -3,35 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>YT Downloader - Unduh Audio MP3 dan Video MP4</title>
-  <meta name="description" content="Aplikasi web sederhana untuk mengonversi dan mengunduh video atau audio YouTube langsung ke berkas asli tanpa iklan.">
+  <title>MediaDownloader - Unduh YouTube, TikTok, Instagram, dan Scribd PDF</title>
+  <meta name="description" content="MediaDownloader: aplikasi web cepat dan aman untuk mengunduh media dari YouTube, TikTok, Instagram, serta dokumen PDF Scribd.">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
   <header class="site-header">
     <div class="container header-inner">
-      <a href="/" class="brand" aria-label="Beranda YT Downloader">
+      <a href="/" class="brand" aria-label="Beranda MediaDownloader">
         <div class="brand-icon" aria-hidden="true">
-          <!-- Film / Media Icon -->
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
-            <line x1="7" y1="2" x2="7" y2="22"></line>
-            <line x1="17" y1="2" x2="17" y2="22"></line>
-            <line x1="2" y1="12" x2="22" y2="12"></line>
-            <line x1="2" y1="7" x2="7" y2="7"></line>
-            <line x1="2" y1="17" x2="7" y2="17"></line>
-            <line x1="17" y1="17" x2="22" y2="17"></line>
-            <line x1="17" y1="7" x2="22" y2="7"></line>
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
           </svg>
         </div>
         <div class="brand-text">
-          <h1>YT Downloader</h1>
-          <p>Konversi Audio dan Video Cepat</p>
+          <h1>MediaDownloader</h1>
+          <p>YouTube, TikTok, Instagram, dan Scribd</p>
         </div>
       </a>
 
       <div class="header-actions">
-        <!-- Tombol Ganti Tema Blue-White / Blue-Black -->
         <button id="themeToggleBtn" class="theme-toggle-btn" type="button" aria-label="Ganti tema tampilan">
           <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="5"></circle>
@@ -56,14 +49,48 @@
   <main class="main-content">
     <div class="container">
       <section class="hero-section">
-        <h2 class="hero-title">Unduh Media YouTube</h2>
-        <p class="hero-subtitle">Tempel tautan video YouTube untuk mengekstrak audio MP3 atau video MP4 berkualitas tinggi langsung ke tautan unduh asli.</p>
+        <h2 class="hero-title">Unduh Media Multi-Platform</h2>
+        <p class="hero-subtitle">Tempel tautan YouTube, TikTok, Instagram, atau Scribd untuk mendapatkan berkas audio, video, maupun dokumen PDF secara langsung.</p>
       </section>
 
-      <section class="converter-card" aria-label="Formulir konversi video">
+      <section class="converter-card" aria-label="Formulir unduh media">
+        <div class="platform-tabs" role="tablist" aria-label="Pilih platform media">
+          <button type="button" class="platform-tab" role="tab" data-platform="youtube" aria-selected="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span>YouTube</span>
+          </button>
+          <button type="button" class="platform-tab" role="tab" data-platform="tiktok" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18V5l12-2v13"></path>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+            <span>TikTok</span>
+          </button>
+          <button type="button" class="platform-tab" role="tab" data-platform="instagram" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <circle cx="12" cy="12" r="4"></circle>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            <span>Instagram</span>
+          </button>
+          <button type="button" class="platform-tab" role="tab" data-platform="scribd" aria-selected="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <span>Scribd PDF</span>
+          </button>
+        </div>
+
         <form id="convertForm" novalidate>
           <div class="form-group">
-            <label for="urlInput" class="input-label">Tautan YouTube atau Video ID</label>
+            <label for="urlInput" id="urlInputLabel" class="input-label">Tautan YouTube atau Video ID</label>
             <div class="input-wrapper">
               <input
                 type="url"
@@ -94,13 +121,12 @@
             </div>
           </div>
 
-          <div class="options-grid">
-            <fieldset class="option-fieldset">
+          <div id="optionsGrid" class="options-grid">
+            <fieldset id="formatFieldset" class="option-fieldset">
               <legend class="option-legend">Pilih Format</legend>
               <div class="radio-group" role="radiogroup" aria-label="Format keluaran">
                 <label class="radio-label">
                   <input type="radio" name="format" value="mp3" checked>
-                  <!-- Audio Icon -->
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M9 18V5l12-2v13"></path>
                     <circle cx="6" cy="18" r="3"></circle>
@@ -110,7 +136,6 @@
                 </label>
                 <label class="radio-label">
                   <input type="radio" name="format" value="mp4">
-                  <!-- Video Icon -->
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polygon points="23 7 16 12 23 17 23 7"></polygon>
                     <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
@@ -120,8 +145,8 @@
               </div>
             </fieldset>
 
-            <fieldset class="option-fieldset">
-              <legend class="option-legend">Jalur Penyedia (Provider)</legend>
+            <fieldset id="providerFieldset" class="option-fieldset">
+              <legend class="option-legend">Jalur Penyedia YouTube</legend>
               <label for="providerSelect" class="visually-hidden" style="position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0;">Pilih Penyedia</label>
               <select id="providerSelect" name="provider" class="select-control">
                 <option value="auto">Otomatis (Coba Y2Mate, cadangan TubeAPI)</option>
@@ -131,58 +156,57 @@
             </fieldset>
           </div>
 
+          <p id="platformNote" class="platform-note" style="display: none;"></p>
+
           <button type="submit" id="submitBtn" class="submit-btn">
-            <!-- Download Icon -->
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
               <polyline points="7 10 12 15 17 10"></polyline>
               <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
-            <span id="submitBtnText">Konversi Video</span>
+            <span id="submitBtnText">Konversi dan Unduh</span>
           </button>
         </form>
       </section>
 
-      <!-- Area Status Berubah (Empty / Loading / Error / Result) -->
       <section id="stateContainer" class="state-container" aria-live="polite">
-        <!-- Empty State Default -->
         <div id="emptyState" class="empty-box">
           <div class="empty-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path>
-              <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
             </svg>
           </div>
-          <h3>Siap Mengonversi Media</h3>
-          <p>Mendukung tautan standar YouTube (watch?v=), tautan pendek (youtu.be), Shorts, dan Video ID 11 karakter.</p>
+          <h3>Siap Mengunduh Media</h3>
+          <p>Pilih tab platform atau langsung tempel tautan YouTube, TikTok, Instagram, atau Scribd. Sistem akan mendeteksi platform secara otomatis.</p>
           <div class="sample-chips">
-            <button type="button" class="chip-btn" data-url="https://www.youtube.com/watch?v=jNQXAC9IVRw">Contoh 1: Me at the zoo</button>
-            <button type="button" class="chip-btn" data-url="https://youtu.be/PxEBw1GWEY0">Contoh 2: Video Musik Singkat</button>
+            <button type="button" class="chip-btn" data-platform="youtube" data-url="https://www.youtube.com/watch?v=jNQXAC9IVRw">Contoh YouTube</button>
+            <button type="button" class="chip-btn" data-platform="tiktok" data-url="https://www.tiktok.com/@tiktok/video/7106594312292453675">Contoh TikTok</button>
+            <button type="button" class="chip-btn" data-platform="scribd" data-url="https://www.scribd.com/document/355265952/Sample-PDF">Contoh Scribd PDF</button>
           </div>
         </div>
 
-        <!-- Loading State -->
         <div id="loadingState" class="loading-box" style="display: none;">
           <div class="spinner" aria-hidden="true"></div>
           <h3>Sedang Memproses Permintaan</h3>
-          <p id="loadingMsg">Menghubungkan ke penyedia konversi...</p>
+          <p id="loadingMsg">Menghubungkan ke penyedia media...</p>
           <div class="loading-steps">
             <div id="step1" class="step-item active">
               <span class="step-indicator" aria-hidden="true">1</span>
-              <span>Validasi identitas video YouTube</span>
+              <span>Validasi tautan dan deteksi platform</span>
             </div>
             <div id="step2" class="step-item">
               <span class="step-indicator" aria-hidden="true">2</span>
-              <span>Proses konversi audio atau video</span>
+              <span>Mengekstrak media atau dokumen dari penyedia</span>
             </div>
             <div id="step3" class="step-item">
               <span class="step-indicator" aria-hidden="true">3</span>
-              <span>Verifikasi dan resolusi tautan unduh asli</span>
+              <span>Verifikasi tautan unduh langsung</span>
             </div>
           </div>
         </div>
 
-        <!-- Error State -->
         <div id="errorState" class="error-box" role="alert" style="display: none;">
           <div class="error-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -192,23 +216,30 @@
             </svg>
           </div>
           <div class="error-body">
-            <h4>Gagal Memproses Video</h4>
+            <h4>Gagal Memproses Media</h4>
             <p id="errorText">Terjadi kendala saat menghubungi penyedia layanan.</p>
             <button type="button" id="retryBtn" class="retry-btn">Coba Lagi</button>
           </div>
         </div>
 
-        <!-- Result State -->
         <div id="resultState" class="result-card" style="display: none;">
           <div class="result-header">
             <div class="thumbnail-wrapper">
-              <img id="resultThumb" src="" alt="Thumbnail Video YouTube" class="video-thumb" width="200" height="112" loading="eager">
+              <img id="resultThumb" src="" alt="Thumbnail Media" class="video-thumb" width="200" height="112" loading="eager">
+              <div id="resultThumbPlaceholder" class="thumb-placeholder" style="display: none;" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+                <span id="thumbPlaceholderLabel">DOKUMEN PDF</span>
+              </div>
               <span id="resultDuration" class="duration-tag">00:00</span>
             </div>
             <div class="video-meta">
               <div>
-                <h3 id="resultTitle" class="video-title">Judul Video</h3>
+                <h3 id="resultTitle" class="video-title">Judul Media</h3>
                 <div class="meta-badges">
+                  <span id="resultPlatformBadge" class="badge">YOUTUBE</span>
                   <span id="resultFormatBadge" class="badge">MP3</span>
                   <span id="resultSizeBadge" class="badge">Ukuran Berkas</span>
                   <span id="resultProviderBadge" class="badge">Penyedia</span>
@@ -248,49 +279,37 @@
             </button>
           </div>
 
+          <div id="extraItemsBox" class="extra-items-box" style="display: none;">
+            <p class="extra-items-title">Tautan Tambahan / Media Lainnya:</p>
+            <div id="extraItemsList" class="extra-items-list"></div>
+          </div>
+
           <details class="tech-details">
             <summary>Informasi Teknis Berkas</summary>
             <div class="tech-details-content">
               <p><strong>Tautan Berkas Asli (Root URL):</strong> <code id="techRootUrl">-</code></p>
               <p><strong>Tipe Konten (MIME Type):</strong> <span id="techMime">-</span></p>
-              <p><strong>Ukuran Tepat:</strong> <span id="techBytes">-</span> bytes</p>
+              <p><strong>Ukuran Tepat:</strong> <span id="techBytes">-</span></p>
               <p><strong>Status Resolusi:</strong> <span id="techStatus">-</span></p>
             </div>
           </details>
         </div>
       </section>
 
-      <!-- Informasi Faktual Sistem -->
       <section class="info-section">
-        <h3 class="info-title">Keunggulan Pengunduh Berkas Asli</h3>
+        <h3 class="info-title">Platform yang Didukung</h3>
         <div class="info-grid">
           <article class="info-card">
-            <h4>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polyline points="12 6 12 12 14 14"></polyline>
-              </svg>
-              Resolusi ke URL Asli
-            </h4>
-            <p>Sistem mengekstrak URL berkas media hingga ke sumber akar hosting, bukan tautan pembungkus atau pengalihan yang rentan kadaluarsa.</p>
+            <h4>YouTube (MP3 & MP4)</h4>
+            <p>Ekstraksi audio MP3 dan video MP4 hingga ke URL berkas asli dengan verifikasi header serta dua jalur cadangan (Y2Mate dan TubeAPI).</p>
           </article>
           <article class="info-card">
-            <h4>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-              </svg>
-              Validasi Header dan Magic Bytes
-            </h4>
-            <p>Setiap berkas diverifikasi struktur header dan byte tandanya (ID3 untuk MP3, ftyp untuk MP4) untuk memastikan berkas utuh sebelum disajikan.</p>
+            <h4>TikTok Tanpa Watermark</h4>
+            <p>Unduh video TikTok HD tanpa tanda air, slide foto, maupun audio MP3 dengan dukungan tautan penuh dan tautan pendek (vt.tiktok.com).</p>
           </article>
           <article class="info-card">
-            <h4>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-              </svg>
-              Dua Jalur Penyedia Cadangan
-            </h4>
-            <p>Dukungan otomatis berganti antara TubeAPI dan Y2Mate bila salah satu layanan mengalami pembatasan frekuensi atau gangguan jaringan.</p>
+            <h4>Instagram & Scribd PDF</h4>
+            <p>Mendukung unduhan publik Instagram (Reels, Post, Carousel) serta konversi tautan dokumen Scribd ke berkas PDF siap unduh.</p>
           </article>
         </div>
       </section>
@@ -299,10 +318,10 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p class="footer-credit">Credit Scrape: <strong>Daps / xyrcodex</strong> | Dikembangkan oleh <strong>ByFthnXcode</strong></p>
+      <p class="footer-credit">Credit Scrape: <strong>Daps / xyrcodex</strong>, <strong>btch-downloader</strong>, <strong>TobyG74</strong>, <strong>ltdthanhdat</strong> | Dikembangkan oleh <strong>ByFthnXcode</strong></p>
       <div class="footer-status">
         <span class="status-dot" aria-hidden="true"></span>
-        <span>Layanan Aktif Lokal</span>
+        <span>MediaDownloader Aktif</span>
       </div>
     </div>
   </footer>

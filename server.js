@@ -1,20 +1,30 @@
 /**
- * YT Downloader - Express Server
+ * MediaDownloader - Express Server
+ * Mendukung YouTube, TikTok, Instagram, dan Scribd PDF.
+ *
  * Pengembang Website: ByFthnXcode
- * Credit Scrape Asli: Daps / xyrcodex
+ * Credit Scrape YouTube: Daps / xyrcodex
+ * Credit Scrape TikTok & Instagram: hostinger-bot/btch-downloader, TobyG74/tiktok-api-dl
+ * Credit Scrape Scribd: ltdthanhdat/scribd-downloader, handikatriarlan/scribd-viewer
  */
 
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import axios from "axios";
 import {
+  detectPlatform,
+  isSafeDownloadUrl,
   extractVideoId,
   normalizeFormat,
-  scrapeY2mateDirect,
+  sanitizeTitle,
+  scrapeY2mate,
   scrapeTubeapi,
-  resolveDownloadUrl,
-} from "./ytdownloaderscrape.js";
-import axios from "axios";
+  resolveDownloadUrlWeb,
+  scrapeTikTok,
+  scrapeInstagram,
+  scrapeScribd,
+} from "./lib/scraper-core.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -22,10 +32,9 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Security and utility middleware
 app.use(express.json({ limit: "64kb" }));
 
-// Security HTTP headers
+// Header keamanan HTTP
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");
@@ -33,17 +42,16 @@ app.use((req, res, next) => {
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'self'; img-src 'self' https://i.ytimg.com data:; media-src 'self' https: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https:;"
+    "default-src 'self'; img-src 'self' https://i.ytimg.com https://*.tikwm.com https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.cdninstagram.com https://*.fbcdn.net data:; media-src 'self' https: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https:;"
   );
   next();
 });
 
-// Simple in-memory rate limiter per IP
-const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
+// Rate limiter berbasis IP di memori
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const MAX_REQUESTS_PER_WINDOW = 20;
 const ipRequestMap = new Map();
 
-// Periodic cleanup of rate limit map every 5 minutes
 setInterval(() => {
   const now = Date.now();
   for (const [ip, data] of ipRequestMap.entries()) {
@@ -77,61 +85,29 @@ function rateLimiter(req, res, next) {
   next();
 }
 
-// Serve static assets
 app.use(express.static(path.join(__dirname, "public")));
 
-// Health check endpoint
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
-    service: "ytdownloader",
+    service: "mediadownloader",
+    supportedPlatforms: ["youtube", "tiktok", "instagram", "scribd"],
     uptime: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
   });
 });
 
-// Safe domain allowlist for download proxying
-const ALLOWED_DOWNLOAD_DOMAINS = [
-  /^vps-[a-f0-9]+\.[a-z0-9-]+\.shop$/,
-  /^[a-zA-Z0-9-]+\.mnmn[a-z0-9.-]+\.shop$/,
-  /^[a-zA-Z0-9.-]+\.etacloud\.org$/,
-  /^[a-zA-Z0-9.-]+\.workers\.dev$/,
-];
-
-function isSafeDownloadUrl(rawUrl) {
-  try {
-    const parsed = new URL(rawUrl);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-      return false;
-    }
-    const hostname = parsed.hostname.toLowerCase();
-
-    // Block private/local IP ranges and metadata services
-    if (
-      hostname === "localhost" ||
-      hostname === "127.0.0.1" ||
-      hostname === "::1" ||
-      hostname === "169.254.169.254" ||
-      hostname.startsWith("10.") ||
-      hostname.startsWith("192.168.") ||
-      /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(hostname)
-    ) {
-      return false;
-    }
-
-    return ALLOWED_DOWNLOAD_DOMAINS.some((pattern) => pattern.test(hostname));
-  } catch {
-    return false;
-  }
-}
-
-// Convert video endpoint
 app.post("/api/convert", rateLimiter, async (req, res) => {
   try {
-    const { url, format: requestedFormat = "mp3", provider: requestedProvider = "auto" } = req.body;
+    const {
+      url,
+      platform: requestedPlatform = "auto",
+      format: requestedFormat = "mp3",
+      provider: requestedProvider = "auto",
+    } = req.body || {};
 
     if (!url || typeof url !== "string") {
-      return res.status(400).json({ error: "URL YouTube atau Video ID wajib diisi." });
+      return res.status(400).json({ error: "URL media wajib diisi." });
     }
 
     const trimmedUrl = url.trim();
@@ -139,16 +115,71 @@ app.post("/api/convert", rateLimiter, async (req, res) => {
       return res.status(400).json({ error: "Input URL terlalu panjang." });
     }
 
+    const validPlatforms = ["auto", "youtube", "tiktok", "instagram", "scribd"];
+    let platform = validPlatforms.includes(requestedPlatform) ? requestedPlatform : "auto";
+    if (platform === "auto") {
+      platform = detectPlatform(trimmedUrl);
+    }
+
+    if (!platform) {
+      return res.status(400).json({
+        error:
+          "URL tidak dikenali. Masukkan tautan resmi YouTube, TikTok, Instagram, atau Scribd.",
+      });
+    }
+
+    // 1. TikTok
+    if (platform === "tiktok") {
+      const fmt = requestedFormat === "mp3" ? "mp3" : "mp4";
+      try {
+        const result = await scrapeTikTok(trimmedUrl, fmt);
+        return res.json(result);
+      } catch (err) {
+        const isValidation = String(err.message || "").includes("tidak valid");
+        return res.status(isValidation ? 400 : 502).json({
+          error: err.message || "Gagal memproses tautan TikTok.",
+        });
+      }
+    }
+
+    // 2. Instagram
+    if (platform === "instagram") {
+      try {
+        const result = await scrapeInstagram(trimmedUrl);
+        return res.json(result);
+      } catch (err) {
+        const isValidation = String(err.message || "").includes("tidak valid");
+        return res.status(isValidation ? 400 : 502).json({
+          error: err.message || "Gagal memproses tautan Instagram.",
+        });
+      }
+    }
+
+    // 3. Scribd (PDF)
+    if (platform === "scribd") {
+      try {
+        const result = await scrapeScribd(trimmedUrl);
+        return res.json(result);
+      } catch (err) {
+        const isValidation = String(err.message || "").includes("tidak valid");
+        return res.status(isValidation ? 400 : 502).json({
+          error: err.message || "Gagal memproses dokumen Scribd.",
+        });
+      }
+    }
+
+    // 4. YouTube
     const videoId = extractVideoId(trimmedUrl);
     if (!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
       return res.status(400).json({
-        error: "URL YouTube tidak valid. Masukkan tautan video atau 11 karakter ID video yang benar.",
+        error:
+          "URL YouTube tidak valid. Masukkan tautan video atau 11 karakter ID video yang benar.",
       });
     }
 
     const format = normalizeFormat(requestedFormat);
     if (!format || (format !== "mp3" && format !== "mp4")) {
-      return res.status(400).json({ error: "Format tidak didukung. Pilih mp3 atau mp4." });
+      return res.status(400).json({ error: "Format YouTube tidak didukung. Pilih mp3 atau mp4." });
     }
 
     const validProviders = ["auto", "y2mate", "tubeapi"];
@@ -158,15 +189,14 @@ app.post("/api/convert", rateLimiter, async (req, res) => {
     const attemptedProviders = [];
 
     if (provider === "y2mate") {
-      providerResult = await scrapeY2mateDirect(videoId, format);
+      providerResult = await scrapeY2mate(videoId, format);
       attemptedProviders.push(providerResult.provider);
     } else if (provider === "tubeapi") {
       providerResult = await scrapeTubeapi(videoId, format);
       attemptedProviders.push(providerResult.provider);
     } else {
-      // Auto: try y2mate direct/fallback first, then fallback to tubeapi
       try {
-        providerResult = await scrapeY2mateDirect(videoId, format);
+        providerResult = await scrapeY2mate(videoId, format);
         attemptedProviders.push(providerResult.provider);
       } catch (err) {
         console.warn(`[server] y2mate gagal: ${err.message}. Mencoba fallback ke TubeAPI.`);
@@ -180,10 +210,9 @@ app.post("/api/convert", rateLimiter, async (req, res) => {
       return res.status(502).json({ error: "Gagal mendapatkan tautan unduh dari penyedia layanan." });
     }
 
-    // Resolve download URL to root direct URL with metadata
     let resolved = null;
     try {
-      resolved = await resolveDownloadUrl(rawDownloadUrl, {
+      resolved = await resolveDownloadUrlWeb(rawDownloadUrl, {
         referer: providerResult.provider.startsWith("y2mate")
           ? "https://y2mate.gs/"
           : "https://tubeapi.org/",
@@ -201,38 +230,39 @@ app.post("/api/convert", rateLimiter, async (req, res) => {
       };
     }
 
-    // Sanitize title for safe client response
-    const sanitizedTitle = (providerResult.title || `YouTube Video (${videoId})`)
-      .replace(/[^\w\s\d.,!?-]/gi, " ")
-      .trim();
+    const title = sanitizeTitle(providerResult.title, `YouTube Video (${videoId})`);
 
     return res.json({
       success: true,
+      platform: "youtube",
+      id: videoId,
       videoId,
-      title: sanitizedTitle,
+      title,
+      author: "YouTube",
       thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
       duration: providerResult.duration || 0,
       format,
       provider: providerResult.provider,
       attemptedProviders,
       directUrl: resolved?.rootUrl || rawDownloadUrl,
+      extraItems: [],
       resolved: {
         fileSize: resolved?.fileSize || 0,
         fileSizeHuman: resolved?.fileSizeHuman || "Tidak diketahui",
         mimeType: resolved?.mimeType || (format === "mp3" ? "audio/mpeg" : "video/mp4"),
-        filename: resolved?.filename || `${sanitizedTitle}.${format}`,
+        filename: resolved?.filename || `${title}.${format}`,
         verified: Boolean(resolved?.verified),
       },
     });
   } catch (error) {
     console.error("[server] Konversi gagal:", error);
     return res.status(500).json({
-      error: "Terjadi kendala saat memproses video. Silakan periksa URL dan coba beberapa saat lagi.",
+      error: "Terjadi kendala saat memproses permintaan. Silakan periksa URL dan coba beberapa saat lagi.",
     });
   }
 });
 
-// Safe streaming proxy download endpoint
+// Streaming proxy unduhan aman (anti-SSRF + redirect guard)
 app.get("/api/download-proxy", rateLimiter, async (req, res) => {
   const targetUrl = req.query.url;
   const rawFilename = req.query.name || "download";
@@ -245,13 +275,21 @@ app.get("/api/download-proxy", rateLimiter, async (req, res) => {
     return res.status(403).send("Akses ke domain unduhan tersebut tidak diizinkan.");
   }
 
-  // Strict filename sanitization and extension check
   let safeFilename = String(rawFilename)
     .replace(/[^a-zA-Z0-9._-]/g, "_")
     .slice(0, 150);
 
-  if (!/\.(mp3|mp4|m4a|webm)$/i.test(safeFilename)) {
+  if (!/\.(mp3|mp4|m4a|webm|jpg|jpeg|png|webp|pdf)$/i.test(safeFilename)) {
     safeFilename += ".bin";
+  }
+
+  const parsedHost = new URL(targetUrl).hostname.toLowerCase();
+  const extraHeaders = {
+    "User-Agent":
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+  };
+  if (parsedHost.endsWith("docdownloader.com")) {
+    extraHeaders.Referer = "https://docdownloader.com/";
   }
 
   try {
@@ -265,10 +303,7 @@ app.get("/api/download-proxy", rateLimiter, async (req, res) => {
           throw new Error("Pengalihan ke domain tidak aman diblokir.");
         }
       },
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-      },
+      headers: extraHeaders,
     });
 
     const contentType = upstreamRes.headers["content-type"] || "application/octet-stream";
@@ -289,11 +324,10 @@ app.get("/api/download-proxy", rateLimiter, async (req, res) => {
   }
 });
 
-// Fallback 404 handler
 app.use((req, res) => {
   res.status(404).json({ error: "Rute tidak ditemukan." });
 });
 
 app.listen(PORT, () => {
-  console.log(`Server YT Downloader berjalan di http://localhost:${PORT}`);
+  console.log(`Server MediaDownloader berjalan di http://localhost:${PORT}`);
 });

@@ -1,5 +1,6 @@
 /**
- * Cloudflare Pages Function: GET /api/health
+ * MediaDownloader - Cloudflare Pages Function: GET /api/health
+ * Pengembang Website: ByFthnXcode
  */
 
 export async function onRequestGet() {
@@ -7,7 +8,8 @@ export async function onRequestGet() {
     JSON.stringify({
       status: "ok",
       platform: "cloudflare-pages",
-      service: "ytdownloader",
+      service: "mediadownloader",
+      supportedPlatforms: ["youtube", "tiktok", "instagram", "scribd"],
       timestamp: new Date().toISOString(),
     }),
     {

@@ -1,23 +1,30 @@
 /**
- * YT Downloader - Logika Aplikasi Klien
- * Mematuhi prinsip antislop: zero slop, penanganan status lengkap,
- * dan perlindungan XSS melalui manipulasi DOM yang aman.
+ * MediaDownloader - Logika Aplikasi Klien
+ * Mendukung YouTube, TikTok, Instagram, dan Scribd PDF dengan deteksi otomatis,
+ * tema Blue-White / Blue-Black, serta perlindungan XSS melalui textContent.
+ *
+ * Pengembang Website: ByFthnXcode
  */
 
 document.addEventListener("DOMContentLoaded", () => {
-  // Referensi Elemen DOM
   const themeToggleBtn = document.getElementById("themeToggleBtn");
   const themeIconSun = document.getElementById("themeIconSun");
   const themeIconMoon = document.getElementById("themeIconMoon");
   const themeLabelText = document.getElementById("themeLabelText");
 
+  const platformTabs = document.querySelectorAll(".platform-tab");
   const convertForm = document.getElementById("convertForm");
   const urlInput = document.getElementById("urlInput");
+  const urlInputLabel = document.getElementById("urlInputLabel");
   const pasteBtn = document.getElementById("pasteBtn");
   const clearBtn = document.getElementById("clearBtn");
   const submitBtn = document.getElementById("submitBtn");
   const submitBtnText = document.getElementById("submitBtnText");
+  const optionsGrid = document.getElementById("optionsGrid");
+  const formatFieldset = document.getElementById("formatFieldset");
+  const providerFieldset = document.getElementById("providerFieldset");
   const providerSelect = document.getElementById("providerSelect");
+  const platformNote = document.getElementById("platformNote");
 
   const emptyState = document.getElementById("emptyState");
   const loadingState = document.getElementById("loadingState");
@@ -32,8 +39,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const resultState = document.getElementById("resultState");
   const resultThumb = document.getElementById("resultThumb");
+  const resultThumbPlaceholder = document.getElementById("resultThumbPlaceholder");
+  const thumbPlaceholderLabel = document.getElementById("thumbPlaceholderLabel");
   const resultDuration = document.getElementById("resultDuration");
   const resultTitle = document.getElementById("resultTitle");
+  const resultPlatformBadge = document.getElementById("resultPlatformBadge");
   const resultFormatBadge = document.getElementById("resultFormatBadge");
   const resultSizeBadge = document.getElementById("resultSizeBadge");
   const resultProviderBadge = document.getElementById("resultProviderBadge");
@@ -41,15 +51,56 @@ document.addEventListener("DOMContentLoaded", () => {
   const directDownloadLink = document.getElementById("directDownloadLink");
   const proxyDownloadLink = document.getElementById("proxyDownloadLink");
   const copyUrlBtn = document.getElementById("copyUrlBtn");
+  const extraItemsBox = document.getElementById("extraItemsBox");
+  const extraItemsList = document.getElementById("extraItemsList");
 
   const techRootUrl = document.getElementById("techRootUrl");
   const techMime = document.getElementById("techMime");
   const techBytes = document.getElementById("techBytes");
   const techStatus = document.getElementById("techStatus");
-
   const toastNotification = document.getElementById("toastNotification");
 
+  let activePlatform = "youtube";
   let activeDownloadUrl = "";
+
+  const PLATFORM_CONFIG = {
+    youtube: {
+      label: "Tautan YouTube atau Video ID",
+      placeholder: "Contoh: https://www.youtube.com/watch?v=... atau ID video",
+      btnText: "Konversi Video YouTube",
+      showFormat: true,
+      showProvider: true,
+      defaultFormat: "mp3",
+      note: "",
+    },
+    tiktok: {
+      label: "Tautan Video atau Slide TikTok",
+      placeholder: "Contoh: https://www.tiktok.com/@user/video/... atau https://vt.tiktok.com/...",
+      btnText: "Unduh Media TikTok",
+      showFormat: true,
+      showProvider: false,
+      defaultFormat: "mp4",
+      note: "Mendukung video HD tanpa watermark, slide foto, dan ekstraksi audio MP3.",
+    },
+    instagram: {
+      label: "Tautan Postingan atau Reels Instagram",
+      placeholder: "Contoh: https://www.instagram.com/reel/... atau https://www.instagram.com/p/...",
+      btnText: "Unduh Media Instagram",
+      showFormat: false,
+      showProvider: false,
+      defaultFormat: "mp4",
+      note: "Mendukung Reels, Video, Foto, dan Carousel dari akun Instagram publik.",
+    },
+    scribd: {
+      label: "Tautan Dokumen Scribd atau ID Dokumen",
+      placeholder: "Contoh: https://www.scribd.com/document/355265952/Sample-PDF",
+      btnText: "Ambil PDF Scribd",
+      showFormat: false,
+      showProvider: false,
+      defaultFormat: "pdf",
+      note: "Mengambil tautan unduh dokumen PDF melalui jalur DocDownloader beserta tautan pratinjau penuh.",
+    },
+  };
 
   // 1. Pengelolaan Tema: Blue-White dan Blue-Black
   function getPreferredTheme() {
@@ -57,7 +108,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (saved === "blue-white" || saved === "blue-black") {
       return saved;
     }
-    // Cek preferensi warna sistem
     if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
       return "blue-black";
     }
@@ -81,25 +131,77 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Terapkan tema awal
   applyTheme(getPreferredTheme());
 
   themeToggleBtn.addEventListener("click", () => {
     const currentTheme = document.documentElement.getAttribute("data-theme") || "blue-white";
-    const nextTheme = currentTheme === "blue-black" ? "blue-white" : "blue-black";
-    applyTheme(nextTheme);
+    applyTheme(currentTheme === "blue-black" ? "blue-white" : "blue-black");
   });
 
-  // 2. Format Detik ke Menit:Detik
+  // 2. Pengelolaan Tab Platform & Deteksi Otomatis URL
+  function setActivePlatform(platform, updateDefaultFormat = true) {
+    if (!PLATFORM_CONFIG[platform]) return;
+    activePlatform = platform;
+    const cfg = PLATFORM_CONFIG[platform];
+
+    platformTabs.forEach((tab) => {
+      const isSelected = tab.getAttribute("data-platform") === platform;
+      tab.setAttribute("aria-selected", isSelected ? "true" : "false");
+    });
+
+    urlInputLabel.textContent = cfg.label;
+    urlInput.placeholder = cfg.placeholder;
+    if (!submitBtn.disabled) {
+      submitBtnText.textContent = cfg.btnText;
+    }
+
+    formatFieldset.style.display = cfg.showFormat ? "block" : "none";
+    providerFieldset.style.display = cfg.showProvider ? "block" : "none";
+    optionsGrid.style.display = cfg.showFormat || cfg.showProvider ? "grid" : "none";
+    optionsGrid.style.gridTemplateColumns = cfg.showFormat && cfg.showProvider ? "" : "1fr";
+
+    if (cfg.note) {
+      platformNote.textContent = cfg.note;
+      platformNote.style.display = "block";
+    } else {
+      platformNote.style.display = "none";
+    }
+
+    if (updateDefaultFormat && cfg.showFormat) {
+      const targetRadio = document.querySelector(`input[name="format"][value="${cfg.defaultFormat}"]`);
+      if (targetRadio) targetRadio.checked = true;
+    }
+  }
+
+  function detectClientPlatform(val) {
+    const s = val.trim().toLowerCase();
+    if (!s) return null;
+    if (s.includes("tiktok.com")) return "tiktok";
+    if (s.includes("instagram.com") || s.includes("instagr.am")) return "instagram";
+    if (s.includes("scribd.com")) return "scribd";
+    if (s.includes("youtube.com") || s.includes("youtu.be")) return "youtube";
+    return null;
+  }
+
+  platformTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const p = tab.getAttribute("data-platform");
+      setActivePlatform(p, true);
+      urlInput.focus();
+    });
+  });
+
+  setActivePlatform("youtube", true);
+
+  // 3. Helper Durasi & Toast
   function formatDuration(seconds) {
-    if (!seconds || isNaN(seconds) || seconds < 0) return "00:00";
+    if (!seconds || isNaN(seconds) || seconds <= 0) return "";
     const sec = Math.floor(seconds);
     const m = Math.floor(sec / 60);
     const s = sec % 60;
     return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
   }
 
-  // 3. Tampilkan Toast Notifikasi
   let toastTimer = null;
   function showToast(message) {
     if (toastTimer) clearTimeout(toastTimer);
@@ -119,11 +221,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const isBusy = state === "loading";
     submitBtn.disabled = isBusy;
-    if (isBusy) {
-      submitBtnText.textContent = "Memproses...";
-    } else {
-      submitBtnText.textContent = "Konversi Video";
-    }
+    submitBtnText.textContent = isBusy
+      ? "Memproses..."
+      : PLATFORM_CONFIG[activePlatform].btnText;
   }
 
   function updateLoadingStep(stepNum, message) {
@@ -131,17 +231,19 @@ document.addEventListener("DOMContentLoaded", () => {
     [step1, step2, step3].forEach((el, index) => {
       const idx = index + 1;
       el.classList.remove("active", "done");
-      if (idx < stepNum) {
-        el.classList.add("done");
-      } else if (idx === stepNum) {
-        el.classList.add("active");
-      }
+      if (idx < stepNum) el.classList.add("done");
+      else if (idx === stepNum) el.classList.add("active");
     });
   }
 
   // 5. Interaksi Input Teks
   function toggleClearButton() {
-    clearBtn.style.display = urlInput.value.trim() ? "inline-flex" : "none";
+    const val = urlInput.value.trim();
+    clearBtn.style.display = val ? "inline-flex" : "none";
+    const detected = detectClientPlatform(val);
+    if (detected && detected !== activePlatform) {
+      setActivePlatform(detected, true);
+    }
   }
 
   urlInput.addEventListener("input", toggleClearButton);
@@ -174,6 +276,8 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".chip-btn").forEach((chip) => {
     chip.addEventListener("click", () => {
       const url = chip.getAttribute("data-url");
+      const platform = chip.getAttribute("data-platform");
+      if (platform) setActivePlatform(platform, true);
       if (url) {
         urlInput.value = url;
         toggleClearButton();
@@ -182,53 +286,60 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // 6. Pengiriman Formulir Konversi
+  // 6. Pengiriman Permintaan Konversi
   async function triggerConversion() {
     const rawUrl = urlInput.value.trim();
     if (!rawUrl) {
       urlInput.focus();
-      showToast("Silakan masukkan tautan YouTube terlebih dahulu.");
+      showToast("Silakan masukkan tautan media terlebih dahulu.");
       return;
     }
 
+    const detected = detectClientPlatform(rawUrl);
+    const targetPlatform = detected || activePlatform;
+    if (detected && detected !== activePlatform) {
+      setActivePlatform(detected, false);
+    }
+
     const selectedFormat = (
-      document.querySelector('input[name="format"]:checked')?.value || "mp3"
+      document.querySelector('input[name="format"]:checked')?.value ||
+      PLATFORM_CONFIG[targetPlatform].defaultFormat
     ).toLowerCase();
     const selectedProvider = providerSelect.value || "auto";
 
     setUiState("loading");
-    updateLoadingStep(1, "Mengekstrak dan memvalidasi ID video...");
+    updateLoadingStep(1, `Memvalidasi tautan ${targetPlatform.toUpperCase()}...`);
 
     try {
-      // Langkah 1 selesai, lanjut langkah 2
       setTimeout(() => {
-        updateLoadingStep(2, "Mengirim permintaan konversi ke penyedia media...");
-      }, 500);
+        if (loadingState.style.display === "block") {
+          updateLoadingStep(2, "Menghubungi penyedia untuk mengambil media...");
+        }
+      }, 450);
 
       const response = await fetch("/api/convert", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           url: rawUrl,
+          platform: targetPlatform,
           format: selectedFormat,
           provider: selectedProvider,
         }),
       });
 
-      updateLoadingStep(3, "Memverifikasi tautan berkas asli...");
-
+      updateLoadingStep(3, "Memverifikasi tautan unduh langsung...");
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        throw new Error(data.error || "Gagal mengonversi video. Silakan periksa kembali tautan.");
+        throw new Error(data.error || "Gagal memproses tautan. Periksa kembali URL Anda.");
       }
 
-      // Render Hasil secara Aman (Mencegah XSS)
       renderResult(data);
       setUiState("result");
     } catch (err) {
-      console.error("Gagal melakukan konversi:", err);
-      errorText.textContent = err.message || "Terjadi kesalahan tidak terduga saat memproses video.";
+      console.error("Gagal memproses:", err);
+      errorText.textContent = err.message || "Terjadi kesalahan tidak terduga saat memproses media.";
       setUiState("error");
     }
   }
@@ -236,45 +347,74 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderResult(data) {
     activeDownloadUrl = data.directUrl || "";
 
-    // Set thumbnail dengan aman
-    resultThumb.src = data.thumbnail || `https://i.ytimg.com/vi/${data.videoId}/hqdefault.jpg`;
-    resultThumb.alt = `Thumbnail untuk ${data.title}`;
+    // Thumbnail atau placeholder (aman tanpa broken image)
+    if (data.thumbnail) {
+      resultThumb.src = data.thumbnail;
+      resultThumb.alt = `Thumbnail untuk ${data.title}`;
+      resultThumb.style.display = "block";
+      resultThumbPlaceholder.style.display = "none";
+    } else {
+      resultThumb.removeAttribute("src");
+      resultThumb.style.display = "none";
+      thumbPlaceholderLabel.textContent =
+        data.platform === "scribd" ? "DOKUMEN PDF" : (data.format || "MEDIA").toUpperCase();
+      resultThumbPlaceholder.style.display = "flex";
+    }
 
-    // Set durasi
-    resultDuration.textContent = formatDuration(data.duration);
+    const durText = formatDuration(data.duration);
+    if (durText) {
+      resultDuration.textContent = durText;
+      resultDuration.style.display = "inline-block";
+    } else {
+      resultDuration.style.display = "none";
+    }
 
-    // Set judul (menggunakan textContent untuk mencegah XSS)
-    resultTitle.textContent = data.title || "Video YouTube";
+    // Semua teks memakai textContent untuk mencegah XSS
+    resultTitle.textContent = data.title || "Media Siap Unduh";
+    resultPlatformBadge.textContent = (data.platform || "media").toUpperCase();
+    resultFormatBadge.textContent = (data.format || "file").toUpperCase();
+    resultSizeBadge.textContent = data.resolved?.fileSizeHuman || "Tersedia";
+    resultProviderBadge.textContent = `Jalur: ${data.provider || "-"}`;
 
-    // Set format badge
-    resultFormatBadge.textContent = data.format.toUpperCase();
-
-    // Set ukuran berkas
-    const sizeText = data.resolved?.fileSizeHuman || "Ukuran tidak diketahui";
-    resultSizeBadge.textContent = sizeText;
-
-    // Set provider badge
-    resultProviderBadge.textContent = `Jalur: ${data.provider}`;
-
-    // Set nama berkas
-    const fileName = data.resolved?.filename || `${data.title}.${data.format}`;
+    const fileName = data.resolved?.filename || `${data.title || "media"}.${data.format || "bin"}`;
     resultFileName.textContent = fileName;
 
-    // Set tombol unduh langsung
     directDownloadLink.href = data.directUrl;
     directDownloadLink.setAttribute("download", fileName);
 
-    // Set tombol unduh via proxy server
     const proxyUrl = `/api/download-proxy?url=${encodeURIComponent(data.directUrl)}&name=${encodeURIComponent(fileName)}`;
     proxyDownloadLink.href = proxyUrl;
 
-    // Set info teknis
+    // Render item tambahan (slide foto TikTok, carousel Instagram, embed Scribd, audio TikTok)
+    extraItemsList.textContent = "";
+    const extras = Array.isArray(data.extraItems) ? [...data.extraItems] : [];
+    if (data.audioUrl && data.format !== "mp3") {
+      extras.push({ label: "Unduh Audio MP3 Saja", url: data.audioUrl, format: "mp3" });
+    }
+
+    if (extras.length > 0) {
+      extras.forEach((item) => {
+        const a = document.createElement("a");
+        a.className = "extra-item-link";
+        a.href = item.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = item.label || "Buka Tautan";
+        extraItemsList.appendChild(a);
+      });
+      extraItemsBox.style.display = "block";
+    } else {
+      extraItemsBox.style.display = "none";
+    }
+
     techRootUrl.textContent = data.directUrl;
     techMime.textContent = data.resolved?.mimeType || "-";
-    techBytes.textContent = data.resolved?.fileSize ? data.resolved.fileSize.toLocaleString("id-ID") : "-";
+    techBytes.textContent = data.resolved?.fileSize
+      ? `${data.resolved.fileSize.toLocaleString("id-ID")} bytes`
+      : "Tidak dilaporkan oleh server asal";
     techStatus.textContent = data.resolved?.verified
-      ? "Berkas berhasil diverifikasi dan siap diunduh"
-      : "Tautan aktif (tanpa pengecekan sampel byte)";
+      ? "Berkas terverifikasi dan siap diunduh"
+      : "Tautan aktif";
   }
 
   convertForm.addEventListener("submit", (e) => {
@@ -286,7 +426,6 @@ document.addEventListener("DOMContentLoaded", () => {
     triggerConversion();
   });
 
-  // 7. Salin Tautan ke Papan Klip
   copyUrlBtn.addEventListener("click", async () => {
     if (!activeDownloadUrl) {
       showToast("Tautan unduhan belum tersedia.");
@@ -297,7 +436,6 @@ document.addEventListener("DOMContentLoaded", () => {
         await navigator.clipboard.writeText(activeDownloadUrl);
         showToast("Tautan unduhan berhasil disalin ke papan klip.");
       } else {
-        // Fallback untuk lingkungan terbatas
         const tempInput = document.createElement("input");
         tempInput.value = activeDownloadUrl;
         document.body.appendChild(tempInput);
