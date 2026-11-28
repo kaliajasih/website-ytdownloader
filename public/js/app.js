@@ -458,7 +458,7 @@ document.addEventListener("DOMContentLoaded", () => {
       extras.push({ label: "Unduh Audio MP3 Saja", url: data.audioUrl, format: "mp3" });
     }
 
-    if (extras.length > 0) {
+    if (extras.length > 0 || data.platform === "scribd") {
       extras.forEach((item) => {
         const a = document.createElement("a");
         a.className = "extra-item-link";
@@ -468,6 +468,25 @@ document.addEventListener("DOMContentLoaded", () => {
         a.textContent = item.label || "Buka Tautan";
         extraItemsList.appendChild(a);
       });
+
+      if (data.platform === "scribd") {
+        const printScriptBtn = document.createElement("button");
+        printScriptBtn.type = "button";
+        printScriptBtn.className = "extra-item-link";
+        printScriptBtn.textContent = "Salin Skrip Cetak PDF Bersih";
+        printScriptBtn.addEventListener("click", async () => {
+          const cleanPrintScript =
+            `(async()=>{const s=document.querySelector('.document_scroller');if(s){s.scrollTop=0;while(s.scrollTop+s.clientHeight<s.scrollHeight){s.scrollBy(0,1500);await new Promise(r=>setTimeout(r,100));}s.scrollTop=0;}else{window.scrollTo(0,0);while(window.scrollY+window.innerHeight<document.body.scrollHeight){window.scrollBy(0,1500);await new Promise(r=>setTimeout(r,100));}window.scrollTo(0,0);}await new Promise(r=>setTimeout(r,1500));document.querySelectorAll('.document_scroller').forEach(e=>e.classList.remove('document_scroller'));document.querySelectorAll('.toolbar_drop,#toolbar_drop,.mobile_overlay,#mobile_overlay').forEach(e=>e.remove());const st=document.createElement('style');st.textContent='.outer_page,.document_page,.page,.page_content{margin:0!important;padding:0!important;border:none!important;box-shadow:none!important;page-break-after:always!important;break-after:page!important}.page_divider,.divider{display:none!important}@media print{body{margin:0!important}nav,header,footer,aside,.ad{display:none!important}}';document.head.appendChild(st);setTimeout(()=>window.print(),400);})();`;
+          try {
+            await navigator.clipboard.writeText(cleanPrintScript);
+            showToast("Skrip disalin! Buka Pratinjau Penuh, tekan F12 > Console, tempel lalu Enter untuk Save as PDF.");
+          } catch {
+            showToast("Gagal menyalin skrip otomatis ke papan klip.");
+          }
+        });
+        extraItemsList.appendChild(printScriptBtn);
+      }
+
       extraItemsBox.style.display = "block";
     } else {
       extraItemsBox.style.display = "none";
