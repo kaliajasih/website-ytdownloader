@@ -475,13 +475,24 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       if (data.platform === "scribd") {
+        const cleanPrintScript =
+          `(async()=>{const pages=[...document.querySelectorAll('.outer_page,.document_page')];if(pages.length){for(const p of pages){p.scrollIntoView({behavior:'instant'});await new Promise(r=>setTimeout(r,250));}pages[0].scrollIntoView({behavior:'instant'});}else{const s=document.querySelector('.document_scroller');let prev=-1;for(let i=0;i<120;i++){const cur=s?s.scrollTop:window.scrollY;if(cur===prev)break;prev=cur;if(s)s.scrollBy(0,1200);else window.scrollBy(0,1200);await new Promise(r=>setTimeout(r,150));}if(s)s.scrollTop=0;else window.scrollTo(0,0);}await new Promise(r=>setTimeout(r,800));document.querySelectorAll('.document_scroller').forEach(e=>e.classList.remove('document_scroller'));document.querySelectorAll('.toolbar_drop,#toolbar_drop,.mobile_overlay,#mobile_overlay').forEach(e=>e.remove());const st=document.createElement('style');st.textContent='.outer_page,.document_page,.page,.page_content{margin:0!important;padding:0!important;border:none!important;box-shadow:none!important;page-break-after:always!important;break-after:page!important}.page_divider,.divider{display:none!important}@media print{body{margin:0!important}nav,header,footer,aside,.ad{display:none!important}}';document.head.appendChild(st);setTimeout(()=>window.print(),300);})();`;
+
+        const bookmarkletLink = document.createElement("a");
+        bookmarkletLink.className = "extra-item-link";
+        bookmarkletLink.href = `javascript:${encodeURIComponent(cleanPrintScript)}`;
+        bookmarkletLink.textContent = "Bookmarklet Cetak PDF (Tarik ke Bookmarks Bar)";
+        bookmarkletLink.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          showToast("Tarik (drag) tombol ini ke Bookmarks Bar, lalu klik 1x saat tab Scribd sudah terbuka.");
+        });
+        extraItemsList.appendChild(bookmarkletLink);
+
         const printScriptBtn = document.createElement("button");
         printScriptBtn.type = "button";
         printScriptBtn.className = "extra-item-link";
         printScriptBtn.textContent = "Salin Skrip Cetak PDF Bersih";
         printScriptBtn.addEventListener("click", async () => {
-          const cleanPrintScript =
-            `(async()=>{const s=document.querySelector('.document_scroller');if(s){s.scrollTop=0;while(s.scrollTop+s.clientHeight<s.scrollHeight){s.scrollBy(0,1500);await new Promise(r=>setTimeout(r,100));}s.scrollTop=0;}else{window.scrollTo(0,0);while(window.scrollY+window.innerHeight<document.body.scrollHeight){window.scrollBy(0,1500);await new Promise(r=>setTimeout(r,100));}window.scrollTo(0,0);}await new Promise(r=>setTimeout(r,1500));document.querySelectorAll('.document_scroller').forEach(e=>e.classList.remove('document_scroller'));document.querySelectorAll('.toolbar_drop,#toolbar_drop,.mobile_overlay,#mobile_overlay').forEach(e=>e.remove());const st=document.createElement('style');st.textContent='.outer_page,.document_page,.page,.page_content{margin:0!important;padding:0!important;border:none!important;box-shadow:none!important;page-break-after:always!important;break-after:page!important}.page_divider,.divider{display:none!important}@media print{body{margin:0!important}nav,header,footer,aside,.ad{display:none!important}}';document.head.appendChild(st);setTimeout(()=>window.print(),400);})();`;
           try {
             await navigator.clipboard.writeText(cleanPrintScript);
             showToast("Skrip disalin! Buka Pratinjau Penuh, tekan F12 > Console, tempel lalu Enter untuk Save as PDF.");
