@@ -100,7 +100,7 @@ document.addEventListener("DOMContentLoaded", () => {
       showScribdFormat: true,
       showProvider: false,
       defaultFormat: "pdf",
-      note: "Format PDF melalui DocDownloader (mendukung dokumen scan maupun teks). Format Word (.doc) dan TXT diekstrak melalui SlidesGrabber untuk dokumen berbasis teks.",
+      note: "Format PDF memakai Pratinjau Penuh Mode Scroll (hvduong2k5/scribd-extension) + skrip cetak PDF bersih. Format Word (.doc) dan TXT memakai SlidesGrabber untuk dokumen berbasis teks.",
     },
   };
 
@@ -425,6 +425,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const fileName = data.resolved?.filename || `${data.title || "media"}.${data.format || "bin"}`;
     resultFileName.textContent = fileName;
+
+    const directLabelSpan = directDownloadLink.querySelector("span");
+    if (directLabelSpan) {
+      directLabelSpan.textContent = data.primaryLabel || "Unduh Berkas Langsung";
+    }
 
     // Jika hasil berupa halaman teks dari SlidesGrabber (Word .doc / TXT)
     if (Array.isArray(data.pages) && data.pages.length > 0 && !data.directUrl) {
