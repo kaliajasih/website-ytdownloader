@@ -335,10 +335,18 @@ document.addEventListener("DOMContentLoaded", () => {
       });
 
       updateLoadingStep(3, "Memverifikasi tautan unduh langsung...");
-      const data = await response.json();
+      const rawText = await response.text();
+      let data = null;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(
+          `Server penyedia sedang sibuk atau tidak merespons dengan benar (HTTP ${response.status}). Silakan coba format lain atau ulangi beberapa saat lagi.`
+        );
+      }
 
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || "Gagal memproses tautan. Periksa kembali URL Anda.");
+      if (!response.ok || !data || !data.success) {
+        throw new Error(data?.error || "Gagal memproses tautan. Periksa kembali URL Anda.");
       }
 
       renderResult(data);
@@ -430,10 +438,15 @@ document.addEventListener("DOMContentLoaded", () => {
     } else {
       directDownloadLink.href = data.directUrl;
       directDownloadLink.setAttribute("target", "_blank");
-      directDownloadLink.setAttribute("download", fileName);
-      const proxyUrl = `/api/download-proxy?url=${encodeURIComponent(data.directUrl)}&name=${encodeURIComponent(fileName)}`;
-      proxyDownloadLink.href = proxyUrl;
-      proxyDownloadLink.style.display = "inline-flex";
+      if (data.disableProxy) {
+        directDownloadLink.removeAttribute("download");
+        proxyDownloadLink.style.display = "none";
+      } else {
+        directDownloadLink.setAttribute("download", fileName);
+        const proxyUrl = `/api/download-proxy?url=${encodeURIComponent(data.directUrl)}&name=${encodeURIComponent(fileName)}`;
+        proxyDownloadLink.href = proxyUrl;
+        proxyDownloadLink.style.display = "inline-flex";
+      }
       copyUrlBtn.style.display = "inline-flex";
       techRootUrl.textContent = data.directUrl;
     }

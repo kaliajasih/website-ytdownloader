@@ -136,7 +136,7 @@ app.post("/api/convert", rateLimiter, async (req, res) => {
         return res.json(result);
       } catch (err) {
         const isValidation = String(err.message || "").includes("tidak valid");
-        return res.status(isValidation ? 400 : 502).json({
+        return res.status(isValidation ? 400 : 422).json({
           error: err.message || "Gagal memproses tautan TikTok.",
         });
       }
@@ -149,7 +149,7 @@ app.post("/api/convert", rateLimiter, async (req, res) => {
         return res.json(result);
       } catch (err) {
         const isValidation = String(err.message || "").includes("tidak valid");
-        return res.status(isValidation ? 400 : 502).json({
+        return res.status(isValidation ? 400 : 422).json({
           error: err.message || "Gagal memproses tautan Instagram.",
         });
       }
@@ -165,7 +165,7 @@ app.post("/api/convert", rateLimiter, async (req, res) => {
         return res.json(result);
       } catch (err) {
         const isValidation = String(err.message || "").includes("tidak valid");
-        return res.status(isValidation ? 400 : 502).json({
+        return res.status(isValidation ? 400 : 422).json({
           error: err.message || "Gagal memproses dokumen Scribd.",
         });
       }

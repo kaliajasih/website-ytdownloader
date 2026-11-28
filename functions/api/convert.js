@@ -82,7 +82,7 @@ export async function onRequestPost(context) {
         return jsonResp(result, 200);
       } catch (err) {
         const isValidation = String(err.message || "").includes("tidak valid");
-        return jsonResp({ error: err.message || "Gagal memproses tautan TikTok." }, isValidation ? 400 : 502);
+        return jsonResp({ error: err.message || "Gagal memproses tautan TikTok." }, isValidation ? 400 : 422);
       }
     }
 
@@ -93,7 +93,7 @@ export async function onRequestPost(context) {
         return jsonResp(result, 200);
       } catch (err) {
         const isValidation = String(err.message || "").includes("tidak valid");
-        return jsonResp({ error: err.message || "Gagal memproses tautan Instagram." }, isValidation ? 400 : 502);
+        return jsonResp({ error: err.message || "Gagal memproses tautan Instagram." }, isValidation ? 400 : 422);
       }
     }
 
@@ -107,7 +107,7 @@ export async function onRequestPost(context) {
         return jsonResp(result, 200);
       } catch (err) {
         const isValidation = String(err.message || "").includes("tidak valid");
-        return jsonResp({ error: err.message || "Gagal memproses dokumen Scribd." }, isValidation ? 400 : 502);
+        return jsonResp({ error: err.message || "Gagal memproses dokumen Scribd." }, isValidation ? 400 : 422);
       }
     }
 
