@@ -155,10 +155,13 @@ app.post("/api/convert", rateLimiter, async (req, res) => {
       }
     }
 
-    // 3. Scribd (PDF)
+    // 3. Scribd (PDF / Word / TXT)
     if (platform === "scribd") {
+      const fmt = ["pdf", "doc", "docx", "txt"].includes(String(requestedFormat).toLowerCase())
+        ? String(requestedFormat).toLowerCase()
+        : "pdf";
       try {
-        const result = await scrapeScribd(trimmedUrl);
+        const result = await scrapeScribd(trimmedUrl, fmt);
         return res.json(result);
       } catch (err) {
         const isValidation = String(err.message || "").includes("tidak valid");

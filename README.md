@@ -9,7 +9,7 @@ Mendukung deployment ganda:
 - **Pengembang Website:** ByFthnXcode
 - **Credit Scrape YouTube:** Daps / xyrcodex (`ytdownloaderscrape.js`)
 - **Credit Scrape TikTok & Instagram:** `hostinger-bot/btch-downloader` dan `TobyG74/tiktok-api-dl`
-- **Credit Scrape Scribd:** `ltdthanhdat/scribd-downloader` dan `handikatriarlan/scribd-viewer`
+- **Credit Scrape Scribd:** `ltdthanhdat/scribd-downloader`, `handikatriarlan/scribd-viewer`, dan `slidesgrabber.com`
 
 ---
 
@@ -114,4 +114,4 @@ Proyek telah melalui pengujian keamanan otomatis (`npm test`) dengan hasil **8/8
 - **Pengembang Website & Cloudflare Pages:** ByFthnXcode
 - **Pembuat Scraper YouTube Asli:** Daps / xyrcodex (`ytdownloaderscrape.js`)
 - **Referensi Scraper TikTok & Instagram:** [hostinger-bot/btch-downloader](https://github.com/hostinger-bot/btch-downloader) dan [TobyG74/tiktok-api-dl](https://github.com/TobyG74/tiktok-api-dl)
-- **Referensi Scraper Scribd PDF:** [ltdthanhdat/scribd-downloader](https://github.com/ltdthanhdat/scribd-downloader) dan [handikatriarlan/scribd-viewer](https://github.com/handikatriarlan/scribd-viewer)
+- **Referensi Scraper Scribd (PDF & Word):** [ltdthanhdat/scribd-downloader](https://github.com/ltdthanhdat/scribd-downloader), [handikatriarlan/scribd-viewer](https://github.com/handikatriarlan/scribd-viewer), dan `slidesgrabber.com`

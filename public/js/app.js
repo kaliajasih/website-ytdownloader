@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const submitBtnText = document.getElementById("submitBtnText");
   const optionsGrid = document.getElementById("optionsGrid");
   const formatFieldset = document.getElementById("formatFieldset");
+  const scribdFormatFieldset = document.getElementById("scribdFormatFieldset");
   const providerFieldset = document.getElementById("providerFieldset");
   const providerSelect = document.getElementById("providerSelect");
   const platformNote = document.getElementById("platformNote");
@@ -94,11 +95,12 @@ document.addEventListener("DOMContentLoaded", () => {
     scribd: {
       label: "Tautan Dokumen Scribd atau ID Dokumen",
       placeholder: "Contoh: https://www.scribd.com/document/355265952/Sample-PDF",
-      btnText: "Ambil PDF Scribd",
+      btnText: "Unduh Dokumen Scribd",
       showFormat: false,
+      showScribdFormat: true,
       showProvider: false,
       defaultFormat: "pdf",
-      note: "Mengambil tautan unduh dokumen PDF melalui jalur DocDownloader beserta tautan pratinjau penuh.",
+      note: "Format PDF melalui DocDownloader (mendukung dokumen scan maupun teks). Format Word (.doc) dan TXT diekstrak melalui SlidesGrabber untuk dokumen berbasis teks.",
     },
   };
 
@@ -156,8 +158,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     formatFieldset.style.display = cfg.showFormat ? "block" : "none";
+    scribdFormatFieldset.style.display = cfg.showScribdFormat ? "block" : "none";
     providerFieldset.style.display = cfg.showProvider ? "block" : "none";
-    optionsGrid.style.display = cfg.showFormat || cfg.showProvider ? "grid" : "none";
+    optionsGrid.style.display =
+      cfg.showFormat || cfg.showScribdFormat || cfg.showProvider ? "grid" : "none";
     optionsGrid.style.gridTemplateColumns = cfg.showFormat && cfg.showProvider ? "" : "1fr";
 
     if (cfg.note) {
@@ -302,8 +306,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const selectedFormat = (
-      document.querySelector('input[name="format"]:checked')?.value ||
-      PLATFORM_CONFIG[targetPlatform].defaultFormat
+      targetPlatform === "scribd"
+        ? document.querySelector('input[name="scribdFormat"]:checked')?.value || "pdf"
+        : document.querySelector('input[name="format"]:checked')?.value ||
+          PLATFORM_CONFIG[targetPlatform].defaultFormat
     ).toLowerCase();
     const selectedProvider = providerSelect.value || "auto";
 
@@ -344,6 +350,37 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  let activeBlobUrl = "";
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function buildScribdBlobUrl(title, pages, fmt) {
+    if (activeBlobUrl) {
+      URL.revokeObjectURL(activeBlobUrl);
+      activeBlobUrl = "";
+    }
+    let blob;
+    if (fmt === "txt") {
+      const textBody = `${title}\n\n${pages
+        .map((p, i) => `--- Halaman ${i + 1} ---\n\n${p}`)
+        .join("\n\n")}`;
+      blob = new Blob([textBody], { type: "text/plain;charset=utf-8" });
+    } else {
+      const safeTitle = escapeHtml(title);
+      const htmlPages = pages
+        .map((p, i) => `<h2>Halaman ${i + 1}</h2><p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
+        .join("\n");
+      const docHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${safeTitle}</title></head><body><h1>${safeTitle}</h1>${htmlPages}</body></html>`;
+      blob = new Blob([docHtml], { type: "application/msword" });
+    }
+    activeBlobUrl = URL.createObjectURL(blob);
+    return activeBlobUrl;
+  }
+
   function renderResult(data) {
     activeDownloadUrl = data.directUrl || "";
 
@@ -357,7 +394,9 @@ document.addEventListener("DOMContentLoaded", () => {
       resultThumb.removeAttribute("src");
       resultThumb.style.display = "none";
       thumbPlaceholderLabel.textContent =
-        data.platform === "scribd" ? "DOKUMEN PDF" : (data.format || "MEDIA").toUpperCase();
+        data.platform === "scribd"
+          ? `DOKUMEN ${(data.format || "PDF").toUpperCase()}`
+          : (data.format || "MEDIA").toUpperCase();
       resultThumbPlaceholder.style.display = "flex";
     }
 
@@ -379,11 +418,25 @@ document.addEventListener("DOMContentLoaded", () => {
     const fileName = data.resolved?.filename || `${data.title || "media"}.${data.format || "bin"}`;
     resultFileName.textContent = fileName;
 
-    directDownloadLink.href = data.directUrl;
-    directDownloadLink.setAttribute("download", fileName);
-
-    const proxyUrl = `/api/download-proxy?url=${encodeURIComponent(data.directUrl)}&name=${encodeURIComponent(fileName)}`;
-    proxyDownloadLink.href = proxyUrl;
+    // Jika hasil berupa halaman teks dari SlidesGrabber (Word .doc / TXT)
+    if (Array.isArray(data.pages) && data.pages.length > 0 && !data.directUrl) {
+      const blobUrl = buildScribdBlobUrl(data.title || "Scribd Document", data.pages, data.format);
+      directDownloadLink.href = blobUrl;
+      directDownloadLink.removeAttribute("target");
+      directDownloadLink.setAttribute("download", fileName);
+      proxyDownloadLink.style.display = "none";
+      copyUrlBtn.style.display = "none";
+      techRootUrl.textContent = "Dibangun lokal di browser (SlidesGrabber)";
+    } else {
+      directDownloadLink.href = data.directUrl;
+      directDownloadLink.setAttribute("target", "_blank");
+      directDownloadLink.setAttribute("download", fileName);
+      const proxyUrl = `/api/download-proxy?url=${encodeURIComponent(data.directUrl)}&name=${encodeURIComponent(fileName)}`;
+      proxyDownloadLink.href = proxyUrl;
+      proxyDownloadLink.style.display = "inline-flex";
+      copyUrlBtn.style.display = "inline-flex";
+      techRootUrl.textContent = data.directUrl;
+    }
 
     // Render item tambahan (slide foto TikTok, carousel Instagram, embed Scribd, audio TikTok)
     extraItemsList.textContent = "";
@@ -407,7 +460,6 @@ document.addEventListener("DOMContentLoaded", () => {
       extraItemsBox.style.display = "none";
     }
 
-    techRootUrl.textContent = data.directUrl;
     techMime.textContent = data.resolved?.mimeType || "-";
     techBytes.textContent = data.resolved?.fileSize
       ? `${data.resolved.fileSize.toLocaleString("id-ID")} bytes`

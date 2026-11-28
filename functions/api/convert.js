@@ -97,10 +97,13 @@ export async function onRequestPost(context) {
       }
     }
 
-    // 3. Jalur Scribd (PDF)
+    // 3. Jalur Scribd (PDF / Word / TXT)
     if (platform === "scribd") {
+      const fmt = ["pdf", "doc", "docx", "txt"].includes(String(requestedFormat).toLowerCase())
+        ? String(requestedFormat).toLowerCase()
+        : "pdf";
       try {
-        const result = await scrapeScribd(trimmedUrl);
+        const result = await scrapeScribd(trimmedUrl, fmt);
         return jsonResp(result, 200);
       } catch (err) {
         const isValidation = String(err.message || "").includes("tidak valid");
